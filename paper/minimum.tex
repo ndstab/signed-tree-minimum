@@ -1,0 +1,534 @@
+\documentclass[11pt,reqno,oneside]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,textwidth=6.16in,textheight=8.68in,centering,footskip=28pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,graphicx,booktabs,microtype}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+\hypersetup{
+ pdftitle={The minimum signed Wiener index of a tree},
+ pdfsubject={An exact formula and classification of all minimizers, with a Lean formalization},
+ pdfkeywords={signed graphs, trees, Wiener index, extremal graph theory, Lean},
+ pdfauthor={Sajjad Nakhwa}
+}
+\pagestyle{plain}
+\raggedbottom
+\allowdisplaybreaks[1]
+\clubpenalty=10000
+\widowpenalty=10000
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\fl}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Bset}{\mathcal K}
+\newcommand{\eps}{\varepsilon}
+\numberwithin{equation}{section}
+
+\newcommand{\projectcredit}{Sajjad Nakhwa}
+\newcommand{\preprintdate}{22 December 2026}
+\title[The minimum signed Wiener index of a tree]{The minimum signed Wiener index of a tree\\[1.1ex]
+  {\normalfont\normalsize \projectcredit}\\[.45ex]
+  {\normalfont\small \preprintdate}}
+\date{}
+
+\begin{document}
+\begin{abstract}
+For a tree whose edges have signs in $\{-1,1\}$, the signed Wiener index is the sum, over unordered pairs of vertices, of the absolute value of the sum of signs on the path joining the pair. We determine its minimum over all trees and signings of each order $n\ge2$ and characterize every minimizing signing. For $n\ge30$ the minimizing trees have a central vertex and either $\lfloor\sqrt n\rfloor$ or $\lfloor\sqrt n\rfloor+1$ branches, with the leaves distributed as evenly as possible. We give an exact rule for the branch count, including all ties. The minimum is $2n^{3/2}-7n/2+O(\sqrt n)$. The proof uses the bipartition of a tree to relate cancellation on short paths to the contributions of longer paths. The main results are formalized in Lean.
+\end{abstract}
+\maketitle
+
+\section{Introduction and main theorem}\label{sec:intro}
+
+Let $T$ be a finite simple tree. A signing is a map $\sigma:E(T)\to\{-1,1\}$.
+For $u,v\in V(T)$ let $P_{uv}$ be their unique simple path. Following
+Spiro~\cite{Spiro}, put
+\[
+ d_\sigma(u,v)=\left|\sum_{e\in E(P_{uv})}\sigma(e)\right|,
+ \qquad
+ W_\sigma(T)=\sum_{\{u,v\}\in\binom{V(T)}2}d_\sigma(u,v).
+\]
+We study the two successive minima
+\[
+ W_*(T)=\min_\sigma W_\sigma(T),\qquad
+ M(n)=\min_{\substack{T\text{ a tree}\\ |V(T)|=n}} W_*(T).
+\]
+On a path with alternating signs, the signed distance is one for vertices at odd graph distance and zero otherwise. The two parity classes differ in size by at most one. Since odd paths have odd sign sum for every signing,
+\begin{equation}\label{eq:path}
+ W_*(P_n)=P(n):=\fl{n^2/4}.
+\end{equation}
+
+Spiro~\cite[Conjectures 6.3 and 6.4]{Spiro} proposed that the path minimizes the index. Guo, Wang and Wang~\cite{GWW} constructed a family with smaller values for all $n\ge30$. Their Section~3 raised the question of the exact minimizers and asked whether the ratio of their construction's value to $M(n)$ tends to one. The Lean project of Ramstad~\cite{Ramstad} proves this limit.
+
+Orden~\cite{Orden} determined the minimizing trees through order 30. At order 31, the same work gives values of 238 and 234 for two trees with five and six branches, respectively. We prove that 234 is the global minimum and that the balanced six-branch tree is the unique minimizer up to isomorphism. Our classification answers \cite[Section~6, Question~2]{Orden} for all $n\ge31$.
+
+\newpage
+\subsection{The constructions}
+For integers $k\ge1$ and $t_1,\ldots,t_k\ge0$, let $T(t_1,\ldots,t_k)$ consist of a center $o$, its $k$ neighbors $v_1,\ldots,v_k$, and $t_i$ leaves joined to each $v_i$. We call the $v_i$ the \emph{branch vertices}. Following \cite[Definition 2]{GWW}, assign the central edges $ov_i$ the two signs in counts differing by at most one, and give every leaf edge at $v_i$ the sign opposite to that of $ov_i$. We call the resulting signing \emph{nice}. The leaf counts are \emph{balanced} if $|t_i-t_j|\le1$ for every $i,j$.
+
+For $s=kq+u$, $0\le u<k$, define
+\begin{equation}\label{eq:cost}
+ \begin{aligned}
+ E(k,s)&=kq(q-1)+2qu,\qquad H(k)=\fl{(k-1)^2/2},\\
+ F(n,k)&=k(n-k)+E(k,n-k-1)+H(k).
+ \end{aligned}
+\end{equation}
+We define $E$ for $s\ge0$ and $F$ for $1\le k\le n-1$. We optimize over $1\le k\le\lfloor n/2\rfloor$.
+For $n\ge29$ write
+\[
+ r=\fl{\sqrt n},\qquad h=n-r^2,\qquad c_r=2+\ind_{\{r\ {\rm even}\}}.
+\]
+Define $\Bset(n)\subseteq\{r,r+1\}$ by the two membership conditions
+\begin{equation}\label{eq:branches}
+ \begin{aligned}
+ r\in\Bset(n)&\iff h\le c_r,\\
+ r+1\in\Bset(n)&\iff h\ge c_r\ \text{or}\ (h=0\ \text{and }r\text{ is odd}).
+ \end{aligned}
+\end{equation}
+
+\begin{theorem}\label{thm:main}
+For every integer $n\ge2$ the minimum signed Wiener index is
+\[
+ M(n)=
+ \begin{cases}
+ P(n), & 2\le n\le28,\\
+ F(n,k)\quad\text{for any }k\in\Bset(n), & n\ge29.
+ \end{cases}
+\]
+A signed tree of order $n$ attains this minimum if and only if it belongs to at least one of the following classes.
+\begin{enumerate}
+\item[\rm (i)] For $2\le n\le29$, a path with alternating signs.
+\item[\rm (ii)] For $n\ge29$, a nicely signed $T(t_1,\ldots,t_k)$ with $k\in\Bset(n)$ and balanced leaf counts summing to $n-k-1$.
+\end{enumerate}
+Each allowed $k$ determines one underlying tree up to isomorphism, and different allowed values of $k$ determine nonisomorphic trees.
+\end{theorem}
+
+At $n=29$ the path and $T(3,3,4,4,4,4)$ both have minimum 210. For $n\ge30$ there are two minimizing trees precisely when $h=c_r$ or $n$ is an odd square. In particular there are infinitely many such orders. Figure~\ref{fig:tie} gives the first one after the path ceases to minimize.
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=.86\linewidth]{tie.pdf}
+ \caption{The two minimizing trees of order 39. The leaf counts are
+ $(6,6,5,5,5,5)$ on the left and $(5,5,5,4,4,4,4)$ on the right.
+ Solid edges have sign $+1$ and dashed edges sign $-1$.
+ Both signings give 350, compared with 380 for the alternating path.}
+ \label{fig:tie}
+\end{figure}
+
+\subsection{Outline of the proof}
+Section~\ref{sec:arithmetic} optimizes the two-level construction. Parity handles trees whose bipartition classes differ in size by at most one. Otherwise, write $A$ for the smaller class. If both signs repeat at some vertex of $A$, Section~\ref{sec:mixed} extends paths at one end to obtain a strict bound. In the remaining case Section~\ref{sec:rigidity} extends paths at both ends and shows that equality forces a common center.
+
+\section{Optimization of the construction}\label{sec:arithmetic}
+
+\begin{lemma}\label{lem:cost}
+For fixed $k$ and $s$ the least value of $\sum_i t_i(t_i-1)$ over $k$ nonnegative integers of sum $s$ is $E(k,s)$. Equality holds exactly for balanced entries. A nicely signed tree with $k$ branches and balanced leaf counts has value $F(n,k)$.
+\end{lemma}
+
+\begin{proof}
+Replacing two entries $x,y$ with $x-1,y+1$ when $x\ge y+2$ reduces the sum by $2(x-y-1)>0$. The balanced entries are $k-u$ copies of $q$ and $u$ copies of $q+1$, giving~\eqref{eq:cost}. In particular $E(k,s+1)-E(k,s)=2\lfloor s/k\rfloor$.
+
+There are $k(n-k)$ pairs with exactly one branch vertex, all of signed distance one. Leaves on the same branch have signed distance two, as do branch vertices with equal central signs. All remaining pairs have signed distance zero. Twice the minimum number of equal-sign pairs among $k$ signs is
+\[
+ 2\binom{\lfloor k/2\rfloor}{2}+2\binom{\lceil k/2\rceil}{2}=H(k),
+\]
+with equality only for balanced sign counts, giving the cost in \cite[Theorem~2]{GWW}.
+\end{proof}
+
+\subsection{The branch count}
+Let $S(k,m)$ be the minimum sum of squares of $k$ nonnegative integers of sum $m$. Balancing gives
+\begin{equation}\label{eq:S}
+ S(k,m)=(2q+1)m-kq(q+1),\qquad q=\fl{m/k}.
+\end{equation}
+Adding one to each balanced leaf count yields
+\begin{equation}\label{eq:shift}
+ F(n,k)=k(n+1)-\frac{k^2}{2}+\frac{\ind_{\{k\ {\rm odd}\}}}{2}
+            +S(k,n-1)-3(n-1).
+\end{equation}
+
+\begin{lemma}\label{lem:branch}
+For $n\ge29$, the minimizers of $F(n,k)$ over $1\le k\le\lfloor n/2\rfloor$ are exactly the elements of $\Bset(n)$. Each satisfies $k\ge6$ and $4k\le n-1$.
+\end{lemma}
+
+\begin{proof}
+For comparisons, extend the right side of~\eqref{eq:shift} to all $k\ge1$. With $m=n-1$ and $\eps=\ind_{\{k\ {\rm even}\}}$ we have
+\[
+ D_k(n):=F(n,k+1)-F(n,k)
+        =n-k+\eps+S(k+1,m)-S(k,m).
+\]
+First suppose $2(k+1)\le n\le k^2$. Write $m=qk+u$ with $0\le u<k$, so $2\le q\le k-1$. The quotient of $m$ by $k+1$ is $q$ if $u\ge q$ and $q-1$ otherwise. Substitution in~\eqref{eq:S} gives
+\[
+ D_k(n)=(q-1)(k-q-1)+|u-q|+\eps.
+\]
+This is positive except when $q=u=k-1$ and $k$ is odd, that is, at an odd square $n=k^2$.
+
+Next, $D_k(k^2+1)=1+\eps$ by~\eqref{eq:S}. For $m\ge k^2$ the increment is
+\[
+ D_k(n+1)-D_k(n)=1+2\left(\fl{\frac m{k+1}}-\fl{\frac m k}\right)\le-1.
+\]
+Indeed, if $q=\lfloor m/k\rfloor\ge k$, then $m<k(q+1)\le(k+1)q$.
+For $k\ge3$ this increment equals $-1$ at $m=k^2,k^2+1,k^2+2$. Thus for $k=r$ and $1\le h\le3$ we have $D_r(n)=c_r-h$, and for $h>3$ we have $D_r(n)<0$.
+
+For $k<r$ the increment bound gives $D_k(n)\le k^2+2+\eps-n<0$ since $r\ge5$. For $k>r$ and $2(k+1)\le n$ the first comparison gives $D_k(n)>0$. These signs and the case $h=0$ give~\eqref{eq:branches}. Finally $4(r+1)\le r^2-1\le n-1$ for $r\ge5$, and $r=5$ with $n\ge29$ forces $k=6$.
+\end{proof}
+
+\subsection{Comparison with the path}
+Let $U(n)=P(n)$ for $2\le n\le28$, and put $U(n)=\min_k F(n,k)$ over the admissible range for $n\ge29$. Each value is attained by a construction, so $M(n)\le U(n)$. Set $\Delta(n)=P(n)-U(n)$.
+
+\begin{lemma}\label{lem:gap}
+We have $\Delta(n)=0$ for $2\le n\le29$, and
+\begin{equation}\label{eq:gap}
+ \Delta(n+2)-\Delta(n)\ge3\qquad(n\ge28),
+\end{equation}
+with equality only at $n=28$.
+\end{lemma}
+
+\begin{proof}
+The values of $U(n)$ for $n=28,\ldots,32$ are respectively $196,210,222,234,248$.
+These give the result through the step from 30 to 32. For $n\ge31$ choose $k\in\Bset(n)$ and let $q=\lfloor(n+1)/k\rfloor$. Adding two leaves to the balanced construction, each time choosing a branch with the fewest leaves, gives
+\[
+ U(n+2)-U(n)\le F(n+2,k)-F(n,k)\le 2k+4(q-1).
+\]
+Here each addition increases $E$ by at most $2(q-1)$ by Lemma~\ref{lem:cost}.
+
+We claim that the last bound is at most $n-3$. If $q\le4$, it is at most $(n-1)/2+12\le n-3$, since $4k\le n-1$. If $q=5$ and $k=6$, it is 28. If $q=5$ and $k\ge7$, then $2k+16\le5k-4\le n-3$. Finally for $q\ge6$,
+\[
+ n+1-2k-4(q-1)\ge (k-4)(q-2)-4\ge4
+\]
+since $k\ge6$. The claim follows. As $P(n+2)-P(n)=n+1$, the gain in~\eqref{eq:gap} is at least four in this range.
+\end{proof}
+
+\begin{corollary}\label{cor:padding}
+Let $k\ge1$ and $\ell\ge0$ be integers with $m=n-2\ell\ge2k+2$. Then
+\begin{equation}\label{eq:padding}
+ F(m,k)+\ell(n-\ell)\ge U(n).
+\end{equation}
+Equality holds if and only if $\ell=0$, $n\ge29$ and $k\in\Bset(n)$.
+\end{corollary}
+
+\begin{proof}
+Subtracting $U(n)$ from the left side gives $F(m,k)-P(m)+\Delta(n)$ because $P(n)-P(m)=\ell(n-\ell)$. For $m\le28$, the first difference is positive by the finite calculation in Appendix~\ref{app:finite}. For $m\ge29$ the expression is at least $\Delta(n)-\Delta(m)$, which is positive if $\ell>0$ by Lemma~\ref{lem:gap}. When $\ell=0$ the equality statement follows from Lemma~\ref{lem:branch}.
+\end{proof}
+
+\section{A strict bound when both signs repeat}\label{sec:mixed}
+
+Fix a signed tree $(T,\sigma)$ of order $n$ and write $d=d_\sigma$ and $W=W_\sigma(T)$. Let $A,B$ be its bipartition classes with $a=|A|\le b=|B|$. Every path from $A$ to $B$ has odd length, whence $W\ge ab$. If $b-a\le1$ this gives $W\ge P(n)\ge U(n)$. Equality with $P(n)$ requires every path of length two to have sign sum zero. No vertex can then have degree at least three, and the tree is an alternating path.
+
+Assume henceforth that $b\ge a+2$. Put $s=b-1$ and $t_i=\deg(i)-1$ for $i\in A$. Counting edges at their endpoints in $A$ gives
+\begin{equation}\label{eq:degrees}
+ \sum_{i\in A} t_i=s,\qquad 0\le t_i\le s.
+\end{equation}
+Let $m_i$ denote the lesser of the numbers of incident edges of the two signs at $i$, and put $x_i=\max(0,m_i-1)$. Call $i$ \emph{mixed} if $x_i>0$.
+
+\begin{lemma}\label{lem:extensions}
+Every signed tree as above satisfies
+\begin{equation}\label{eq:extensions}
+ W\ge ab+\sum_{i\in A}\bigl[t_i(t_i-1)+x_i(s+2-3t_i+2x_i)\bigr].
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+A pair of neighbors of $i$ contributes two if its two edges have the same sign and zero otherwise. If $m_i>0$, the sign counts are $x_i+1$ and $t_i-x_i$, so the total over these pairs is
+\begin{equation}\label{eq:local}
+ t_i(t_i-1)-2x_i(t_i-1-x_i).
+\end{equation}
+For $m_i=0$ the actual total is $t_i(t_i+1)$, at least~\eqref{eq:local}. The middle vertex of a path of length two is unique.
+
+Now fix a mixed vertex $i$ and a vertex $z\in B$ not adjacent to $i$. The $i,z$ path has odd length at least three. Among the edges at $i$ off the path there are at least $x_i$ of each sign. Extend the path at $i$ by one such edge whose sign agrees with the sign of the path sum. Each of at least $x_i$ choices gives a path of length at least four with both ends in $B$ and absolute sum at least two.
+
+There are $s-t_i$ choices for $z$. A given unordered pair in $B$ can be obtained at most twice. Once the appended endpoint is specified, the other endpoint is $z$ and the next vertex on the path is $i$. Thus its contribution covers one unit for each occurrence. These pairs are disjoint from the pairs of neighbors counted above. Adding $\sum_i x_i(s-t_i)$ to the sum of~\eqref{eq:local} and including the $ab$ cross pairs proves~\eqref{eq:extensions}.
+\end{proof}
+
+For an integer $p$ with $0\le4p\le s$ define
+\begin{equation}\label{eq:L}
+ L(n,a,p)=a(n-a)+2ps-ap(p+1)+s-3p,\qquad s=n-a-1.
+\end{equation}
+
+\begin{lemma}\label{lem:mixed}
+If $A$ contains a mixed vertex, then $W\ge L(n,a,p)$ for every such $p$.
+\end{lemma}
+
+\begin{proof}
+Write $t=t_i$ and $x=x_i$. For $x=0$ we have $t(t-1)\ge2pt-p(p+1)$ since $(t-p)(t-p-1)\ge0$ for integers. For $x\ge1$ we have the identity
+\begin{align*}
+ &4\bigl[t(t-1)+x(s+2-3t+2x)-2pt+p(p+1)-(s-3p)\bigr]\\
+ &\hspace{18mm}=(2t-2p-1-3x)^2+(x-1)(4s+1-12p-x).
+\end{align*}
+Both terms are nonnegative since $4p\le s$ and $2x\le t-1\le s-1$. Each mixed vertex therefore contributes at least $s-3p\ge0$ beyond the affine bound. Summing and using~\eqref{eq:degrees} and~\eqref{eq:extensions} proves the assertion.
+\end{proof}
+
+\begin{proposition}\label{prop:strict}
+If $a\ge1$, $b=n-a\ge a+2$ and $b\ge4$, there exists an integer $p$ with $0\le4p\le b-1$ such that $L(n,a,p)>U(n)$. In particular no tree with a mixed vertex in $A$ minimizes the index.
+\end{proposition}
+
+\begin{proof}
+For $n\le48$ the calculation appears in Appendix~\ref{app:finite}. Suppose that $n=r^2+h$ with $r\ge7$ and $0\le h\le2r$. We compare with $F(n,r+1)$, an upper bound for $U(n)$. The leaf quotient
+\[
+ q=\fl{\frac{n-r-2}{r+1}}
+\]
+is either $r-2$ or $r-1$. By~\eqref{eq:cost}, using $2H(r+1)\le r^2$,
+\begin{equation}\label{eq:Q}
+ 2F(n,r+1)\le Q_q:=2(r+1)(n-r-1)+4q(n-r-2)-2(r+1)q(q+1)+r^2.
+\end{equation}
+All choices of $p$ below lie between zero and $r-1$. They are admissible since $s\ge n/2\ge r^2/2\ge4(r-1)$.
+
+For fixed $p$ we can compare with an endpoint $j$ using
+\begin{equation}\label{eq:move}
+ L(n,a,p)-L(n,j,p)=(a-j)\bigl(n-a-j-p^2-3p-1\bigr).
+\end{equation}
+In Table~\ref{tab:witness} the entries of the last two columns are lower bounds for $2L(n,j,p)-Q_q$. The ordered pair in the third row gives the choices of $p$ for $q=r-2$ and $q=r-1$, respectively.
+\begin{table}[htbp]
+\caption{Integer choices for the strict comparison in Proposition~\ref{prop:strict}.}
+\label{tab:witness}
+\centering
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Range of $a$ & $j$ & $p$ & $q=r-2$ & $q=r-1$\\
+\midrule
+$a\le r$              & $r$    & $r-1$        & $r^2-6r-2$  & $r^2-2r+2$\\
+$a=r+1$               & $r+1$  & $r-2$        & $r^2-8r+8$  & $r^2-8r+12$\\
+$a=r+2$               & $r+2$  & $(r-3,r-2)$  & $r^2-6r+6$  & $r^2-6r+8$\\
+$a=r+3$               & $r+3$  & $r-3$        & $r^2-4r-6$  & $r^2-4r-2$\\
+$r+4\le a\le2r+1$     & $r+4$  & $r-4$        & $r^2+6r-44$ & $r^2+2r-40$\\
+$a\ge2r+2$            & $2r+2$ & $0$          & $r^2+6r-24$ & $r^2+2r-20$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To verify the table, substitute $n=r^2+h$ in~\eqref{eq:L} and~\eqref{eq:Q}. The difference is affine in $h$, so take the lesser of its values at $0$ and $2r$. For example, in the second row the expressions before minimization are $r^2-8r+8+2h$ and $r^2-4r+12-2h$. All entries are at least $r^2-8r+8\ge1$ for $r\ge7$.
+
+It remains to check $L(n,a,p)\ge L(n,j,p)$. In the first row the second factor in~\eqref{eq:move} is $h-a-2r+1\le0$. In the fifth it is $h+4r-9-a\ge2r-10$, and in the last it is $n-a-2r-3\ge1$. In every other row $a=j$. Consequently $2L(n,a,p)>Q_q\ge2F(n,r+1)$. A mixed vertex has degree at least four, so $b\ge4$ in that case, and Lemma~\ref{lem:mixed} applies.
+\end{proof}
+
+\section{The lower bound and the equality cases}\label{sec:rigidity}
+
+It remains to consider $b\ge a+2$ when no vertex of $A$ is mixed. There is no restriction on the signs incident with vertices of $B$. Put
+\[
+ I=\{i\in A:t_i\ge2\},\qquad k=|I|,\qquad \ell=a-k.
+\]
+We have $k\ge1$ because $\sum_i t_i=b-1>a$. Each $i\in I$ has a strict majority sign $\mu_i$ occurring on at least $t_i$ incident edges.
+
+\begin{lemma}\label{lem:both}
+Under these assumptions,
+\begin{equation}\label{eq:both}
+ W\ge ab+\sum_{i\in A} t_i(t_i-1)+H(k)
+   \ge F(n-2\ell,k)+\ell(n-\ell).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The term $ab$ counts one unit for each cross pair. Since every $x_i$ vanishes, the paths of length two with middle vertex in $A$ contribute at least $\sum_i t_i(t_i-1)$ by~\eqref{eq:local}.
+
+Consider a pair $\{i,j\}\subseteq I$ with $\mu_i=\mu_j$. If $d(i,j)>0$, then it is at least two by parity. If $d(i,j)=0$, extend the $i,j$ path at each end by one off-path edge of the majority sign. There are at least $(t_i-1)(t_j-1)$ choices. The two added edges have the same sign, so each resulting path has absolute sum two. Each has length at least four and both endpoints in $B$.
+
+These extensions yield distinct unordered pairs, even as the original pair varies. Indeed, the path between the new endpoints is unique, and removing its first and last edges recovers the original unordered pair as well as the two added edges. No such pair was counted among the paths of length two. The unextended positive contributions have both endpoints in $A$, so all these contributions are disjoint. We obtain at least two units per equal-majority pair, hence at least $H(k)$ in total.
+
+The $k$ entries indexed by $I$ sum to at least $s-\ell$. The monotonicity of $E(k,\cdot)$ gives
+\[
+ \sum_{i\in A} t_i(t_i-1)\ge E(k,s-\ell).
+\]
+Writing $m=n-2\ell$, we have $s-\ell=m-k-1$ and $ab=k(m-k)+\ell(n-\ell)$. This proves the second inequality.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+We have already exhibited signings of value $U(n)$. A tree with $b-a\le1$ has $W\ge P(n)\ge U(n)$, with equality precisely for an alternating path of order at most 29 by~\eqref{eq:path} and Lemma~\ref{lem:gap}. In particular the path at order 29 must be alternating.
+
+For $b\ge a+2$ a mixed vertex in $A$ forces strict inequality by Proposition~\ref{prop:strict}. In the remaining case $m=n-2\ell$ satisfies $m-2k=b-a\ge2$, so Lemma~\ref{lem:both} and Corollary~\ref{cor:padding} give $W\ge U(n)$. We conclude that $M(n)=U(n)$.
+
+Suppose now that $b\ge a+2$ and $W=U(n)$. Equality in Corollary~\ref{cor:padding} forces $\ell=0$, $n\ge29$ and $k\in\Bset(n)$. Thus $I=A$. Equality in the balancing inequality forces all the $t_i$ to differ by at most one. Since their average is $(n-1)/k-1$, Lemma~\ref{lem:branch} implies that each $t_i$ is at least three. At a monochromatic vertex of $A$, the actual length-two contribution would exceed~\eqref{eq:local} by $2t_i$. Thus every vertex in $A$ has exactly one minority edge. Equality in the sign count also forces the signs $\mu_i$ to be balanced.
+
+If a pair of equal-majority vertices had zero signed distance, it would yield at least four distinct extensions in the proof of Lemma~\ref{lem:both}. These would contribute at least eight units, whereas only two were required for that pair. Hence every equal-majority pair contributes directly. All terms in the first lower bound of~\eqref{eq:both} are now accounted for by cross pairs, paths of length two between vertices of $B$, and pairs in $A$. It follows that
+\begin{equation}\label{eq:longzero}
+ d(y,z)=0\quad\text{whenever }y,z\in B\text{ are at graph distance at least four}.
+\end{equation}
+
+Let $y$ be a majority neighbor of $i\in A$. If $y$ is not a leaf, choose a neighbor $j\ne i$ of $y$ and a neighbor $z\ne y$ of $j$. The path $i,y,j,z$ has odd sign sum. Off this path, $i$ has edges of both signs, since $iy$ is a majority edge and $t_i\ge3$. Extending by an edge agreeing with the sign of the sum gives a path of length four contradicting~\eqref{eq:longzero}. Thus every majority neighbor is a leaf.
+
+Delete all these leaves. The remaining graph is connected, and each vertex of $A$ has degree one. There is at least one remaining vertex of $B$, since the minority edges remain. Two such vertices would have an internal vertex of $A$ on their path, which is impossible. The single remaining vertex of $B$ is therefore the common center. Its incident signs are the opposites of the balanced majorities, giving exactly the signings in part~{\rm(ii)}.
+
+Conversely Lemmas~\ref{lem:cost} and~\ref{lem:branch} show that every listed two-level signing attains $U(n)$. For a fixed $k$, balance and the total leaf count determine the multiset of branch sizes. The smaller bipartition class has size $k$, since $4k\le n-1$. This distinguishes the underlying trees for different $k$. At order 29 the path has smaller class of size 14, whereas the two-level tree has smaller class of size six.
+\end{proof}
+
+\section{Consequences}\label{sec:consequences}
+
+\begin{corollary}\label{cor:error}
+For every $n\ge29$,
+\begin{equation}\label{eq:error}
+ \left|M(n)-\left(2n^{3/2}-\tfrac72 n\right)\right|\le 2\sqrt n.
+\end{equation}
+\end{corollary}
+
+\begin{proof}
+Write $x=\sqrt n$ and $k=x+\delta\in\Bset(n)$. Then $|\delta|\le1$ and $k\ge6$. If $u$ is the remainder of $n-1$ modulo $k$, balancing gives
+\[
+ S(k,n-1)=\frac{(n-1)^2}{k}+\frac{u(k-u)}{k}.
+\]
+Put $\rho=u(k-u)/k+\ind_{\{k\ {\rm odd}\}}/2$, so $0\le\rho\le k/4+1/2$. By~\eqref{eq:shift},
+\begin{align*}
+ M(n)-2x^3+\tfrac72x^2
+  &=x(\delta^2-\delta-1)+3+3\delta-\delta^3-\tfrac12\delta^2\\
+  &\quad+\frac{(1-\delta^2)^2}{k}+\rho.
+\end{align*}
+The right side is at least $-5x/4-1/2\ge-2x$, since $3+3\delta-\delta^3\ge0$. For $-1\le\delta\le0$ it is at most
+\[
+ x+3+\tfrac16+\tfrac{x+1}4+\tfrac12\le 2x
+\]
+using $x\ge\sqrt{29}$. For $0\le\delta\le1$ it is at most $-x+6+1/6+(x+1)/4+1/2\le2x$.
+\end{proof}
+
+Theorem~\ref{thm:main} and Lemma~\ref{lem:gap} also show that the deficit of the alternating path, $P(n)-M(n)$, increases by at least three on passing from $n$ to $n+2$ for $n\ge28$. The increase is exactly three only on passing from 28 to 30. For the first open order in~\cite{Orden}, we have $\Bset(31)=\{6\}$ and
+\[
+ M(31)=6\cdot25+6\cdot4\cdot3+12=234.
+\]
+
+\appendix
+\section{Finite comparisons}\label{app:finite}
+
+We record all finite searches used in the proof. Neither involves a search over trees. For Corollary~\ref{cor:padding} the minimum of $F(n,k)-P(n)$ over $4\le n\le28$ and $1\le k\le\lfloor(n-2)/2\rfloor$ is one. For Proposition~\ref{prop:strict}, take
+\[
+ p=\min\left\{\fl{\frac{2s-3}{2a}},\fl{\frac s4}\right\},
+ \qquad s=n-a-1.
+\]
+The first term chooses a maximizing integer for the concave quadratic in~\eqref{eq:L}, since $L(n,a,p)-L(n,a,p-1)=2s-3-2ap$. The second enforces the upper bound. The minimum of $L(n,a,p)-U(n)$ over the 528 admissible pairs with $5\le n\le48$ is one.
+
+The following self-contained Python code evaluates both minima using integer arithmetic. The first loop checks 169 pairs. The two comparisons are also proved by kernel reduction in the Lean project.
+\begingroup\small
+\begin{verbatim}
+def F(n, k):
+    q, u = divmod(n - k - 1, k)
+    return k*(n-k) + k*q*(q-1) + 2*q*u + (k-1)**2//2
+
+early = [F(n, k) - n*n//4 for n in range(4, 29)
+         for k in range(1, (n-2)//2 + 1)]
+assert (len(early), min(early)) == (169, 1)
+
+mixed = []
+for n in range(5, 49):
+    U = n*n//4 if n < 29 else min(F(n,k) for k in range(1,n//2+1))
+    for a in range(1, (n-2)//2 + 1):
+        s = n - a - 1
+        if s < 3:
+            continue
+        p = min((2*s-3)//(2*a), s//4)
+        assert 0 <= 4*p <= s
+        L = a*(n-a) + 2*p*s - a*p*(p+1) + s - 3*p
+        mixed.append(L-U)
+assert (len(mixed), min(mixed)) == (528, 1)
+\end{verbatim}
+\endgroup
+
+\section{Formal verification and computational checks}\label{app:verification}
+
+\subsection{Formal statements}
+The companion development uses Lean 4.24.0 and mathlib v4.24.0. Its input is a finite simple graph with mathlib's \texttt{IsTree} property. In \texttt{Tree/Orden.lean}, a signing is one Boolean per undirected edge. The function \texttt{Orden.total} sums the corresponding integers along a path's edge list. The function \texttt{Orden.W} sums the absolute values over the off-diagonal elements of \texttt{Sym2}, so each unordered pair occurs once. The result \texttt{Audit.spiro\_distance} checks the equivalent definition by minimization over all simple paths.
+
+The theorem \texttt{Orden.Wstar\_spec} states that the best value for each fixed tree is attained. For every tree $T$ of order $n\ge31$, \texttt{Orden.question2} proves
+\[
+ \bigl(\forall\, U\text{ a tree of order }n,\quad W_*(T)\le W_*(U)\bigr)
+ \quad\Longleftrightarrow\quad \text{$T$ has a shape in Theorem~\ref{thm:main}(ii)}.
+\]
+The right side uses only unsigned adjacency, counts and a bijective labeling. The check \texttt{Audit.order31} specializes this to six branches with four leaves each.
+
+The joint minimization over trees and signings is formalized in \texttt{Tree/Theorem.lean}. Internally the proof orders the bipartition classes by size and works with twice the score. The graph equivalence and the factor of two are proved in \texttt{Tree/Bridge.lean}. The main statements can be located as follows.
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Declaration & Mathematical content\\
+\midrule
+\texttt{Signed.exact\_minimum} & Attainment and the bound for all $n\ge2$\\
+\texttt{Signed.equality\_iff} & All minimizing signings\\
+\texttt{Signed.attain\_code} & Existence for each allowed class size\\
+\texttt{Signed.iso\_iff\_code} & Isomorphism of minimizing trees\\
+\texttt{Signed.infinitely\_many\_ties} & Unbounded orders with distinct minimizers\\
+\texttt{Signed.Branch.sharp\_growth} & The sharp gain in~\eqref{eq:gap}\\
+\texttt{Signed.asymptotic\_error} & The error bound in~\eqref{eq:error}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+To check the project, run \texttt{bash fetch.sh} and then \texttt{bash verify.sh} from its root. The latter builds the project, checks the public statements and replays all 39 modules using Lean's own kernel. The axiom audit reports only \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. The SHA-256 digest of the proof manifest \texttt{PROOF.sha256} is
+\begin{center}
+\footnotesize\texttt{976dab53c10b35227804add8b63641ad0e4bc93b69548e7712e243f97c66ee25}.
+\end{center}
+
+\subsection{A separate enumeration}
+The experimental program \texttt{verify\_dp.cpp} computes the minimum and counts the minimizing ordered rooted signed trees up to order-preserving signed isomorphism. It is independent of the formal proof. The counts distinguish a signing from its global reversal whenever the two ordered rooted signed trees are nonisomorphic.
+
+For each size and histogram of signed root-path sums, keep the least internal cost and the number attaining it. Split off the last branch at the root. If the two resulting histograms are $L,R$ and the joining edge has sign $e$, the cross term is
+\[
+ \sum_{i,j} L_i R_j\,|i+j+e|.
+\]
+The new histogram adds $R$ shifted by $e$ to $L$. This decomposition is unique. Replacing a piece by a cheaper one with the same histogram preserves all outside costs.
+
+In a target tree of order $n$, a piece of order $s\ge2$ meets the rest only at its root. The rest, including that root, costs at least the previously computed minimum for $n-s+1$ vertices. If $d_u$ is the signed sum from the root to $u$ in the piece, each outside vertex contributes at least $\min_c\sum_{u\ne\mathrm{root}}|d_u-c|$ to the nonroot vertices of the piece. A median attains the latter minimum. A state can be discarded if these lower bounds plus its internal cost exceed the exhibited value $U(n)$.
+
+The predicted count for an alternating path is $2(n-1)$. For each allowed $k$ in part~{\rm(ii)}, the predicted contribution is
+\[
+ \frac{2(n-1)}k\binom{k}{u}\binom{k}{\lfloor k/2\rfloor}
+       \bigl(1+\ind_{\{k\ {\rm odd}\}}\bigr),
+ \qquad u=(n-1-k)\bmod k.
+\]
+Indeed, summing over root choices gives $2(n-1)\prod_v(\deg v-1)!$ ordered rootings of a fixed labeled tree. Multiply by the number of nice signings and divide by the unsigned automorphism count $u!(k-u)!\prod_i t_i!$. This division is exact since an ordered rooted tree has no nontrivial order-preserving automorphism.
+
+The computed values and counts agreed for $2\le n\le80$. Table~\ref{tab:examples} gives selected results. The source archive includes the full output in \texttt{paper/results.csv}. To reproduce it, compile \texttt{verify\_dp.cpp} with a C++17 compiler and run the resulting executable with argument 80. The second program \texttt{pathcap.cpp} instead uses the path value as its cutoff and reverses the order of the splits. The scores and counts agree through order 39.
+
+\begin{table}[htbp]
+\caption{Selected minima and counts of ordered rooted signed minimizers. At order 29 the count includes the alternating path.}
+\label{tab:examples}
+\centering
+\small
+\begin{tabular}{@{}rrrrlr@{}}
+\toprule
+$n$ & $P(n)$ & $M(n)$ & $k$ & Leaf counts by branch & Count\\
+\midrule
+29 & 210 & 210 & 6 & $(3,3,4,4,4,4)$ & 2,856\\
+30 & 225 & 222 & 6 & $(3,4,4,4,4,4)$ & 1,160\\
+31 & 240 & 234 & 6 & $(4,4,4,4,4,4)$ & 200\\
+39 & 380 & 350 & 6, 7 & $(5,5,5,5,6,6)$ or $(4,4,4,4,5,5,5)$ & 30,400\\
+49 & 600 & 512 & 7, 8 & $(5,6,6,6,6,6,6)$ or $(5,5,5,5,5,5,5,5)$ & 7,560\\
+50 & 625 & 529 & 7 & $(6,6,6,6,6,6,6)$ & 980\\
+51 & 650 & 548 & 7, 8 & $(6,6,6,6,6,6,7)$ or $(5,5,5,5,5,5,6,6)$ & 31,500\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Project and materials}
+I initiated and coordinated this project.
+
+I used Codex (GPT 6.3 Astra) to write the verification code, generate the proof, formalize it in Lean, and prepare the manuscript and figure.
+
+The complete proof and sources are available at
+\begin{center}
+\small\url{https://github.com/ndstab/signed-tree-minimum}.
+\end{center}
+
+\begin{thebibliography}{4}
+\bibitem{GWW}
+S.~Guo, W.~Wang and C.~Wang,
+\emph{Disproof of a conjecture on the minimum Wiener index of signed trees},
+Appl. Math. Comput. \textbf{439} (2023), article 127577.
+\href{https://doi.org/10.1016/j.amc.2022.127577}{doi:10.1016/j.amc.2022.127577}.
+\href{https://arxiv.org/abs/2208.01984}{arXiv:2208.01984}.
+
+\bibitem{Orden}
+T.~S.~Orden,
+\emph{Spiro's lower bound for the signed Wiener index of trees holds exactly up to 29 vertices},
+preprint, 15 December 2026.
+\href{https://aixiv.online/html/2612.05118v1}{aiXiv:2612.05118v1}.
+
+\bibitem{Ramstad}
+L.~O.~Ramstad (project coordinator),
+\emph{Signed Wiener index}, Lean 4 formalization, 2026.
+\href{https://github.com/Larsor/signed-wiener-index/tree/8a7d60b8994300cc637c3ed91c2154f15b8e9601}{GitHub, Larsor/signed-wiener-index, revision \texttt{8a7d60b}}.
+
+\bibitem{Spiro}
+S.~Spiro,
+\emph{The Wiener index of signed graphs},
+Appl. Math. Comput. \textbf{416} (2022), article 126755.
+\href{https://doi.org/10.1016/j.amc.2021.126755}{doi:10.1016/j.amc.2021.126755}.
+\href{https://arxiv.org/abs/2106.11869}{arXiv:2106.11869}.
+\end{thebibliography}
+
+\end{document}

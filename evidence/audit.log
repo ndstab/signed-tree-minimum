@@ -1,0 +1,81 @@
+Signed.exact_minimum {n : ℤ} (hn : 2 ≤ n) : IsLeast {m | GraphRealized n m} (M n)
+Signed.equality_iff {V : Type} [Fintype V] {G : SimpleGraph V} {w : V → V → ℤ} (h : G.IsTree) (hw : IsSigning G w)
+  (hn : 2 ≤ Fintype.card V) : wiener h hw = M (size V) ↔ ∃ k, HasShape w k
+Signed.HasShape.code {V : Type} [Fintype V] {w : V → V → ℤ} {k : ℤ} (hs : HasShape w k) : Code (size V) k
+Signed.attain_code {n k : ℤ} (hn : 2 ≤ n) (hk : Code n k) :
+  ∃ X x G w, ∃ (h : G.IsTree) (hw : IsSigning G w), size X = n ∧ wiener h hw = M n ∧ HasShape w k
+Signed.iso_iff_code {V W : Type} [Fintype V] [Fintype W] {G : SimpleGraph V} {G' : SimpleGraph W} {w : V → V → ℤ}
+  {w' : W → W → ℤ} {k l : ℤ} (hw : IsSigning G w) (hw' : IsSigning G' w') (hs : HasShape w k) (hs' : HasShape w' l)
+  (hn : size V = size W) : Nonempty (G ≃g G') ↔ k = l
+Signed.infinitely_many_ties (b : ℤ) :
+  ∃ n X Y x x_1 G G' w w',
+    ∃ (h : G.IsTree) (h' : G'.IsTree) (hw : IsSigning G w) (hw' : IsSigning G' w'),
+      b < n ∧ 30 ≤ n ∧ size X = n ∧ size Y = n ∧ wiener h hw = M n ∧ wiener h' hw' = M n ∧ ¬Nonempty (G ≃g G')
+Signed.asymptotic_error {n : ℤ} (hn : 29 ≤ n) : |↑(M n) - (2 * √↑n ^ 3 - 7 / 2 * ↑n)| ≤ 2 * √↑n
+'Signed.exact_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Signed.lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Signed.equality_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Signed.attain_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Signed.iso_iff_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Signed.infinitely_many_ties' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Signed.asymptotic_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Signed.Branch.sharp_growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Audit.formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orden.question2 {V : Type} {G : SimpleGraph V} [Fintype V] (h : G.IsTree) (hn : 31 ≤ Fintype.card V) :
+  (∀ (X : Type) (x : Fintype X) (T : SimpleGraph X) (t : T.IsTree),
+      Fintype.card X = Fintype.card V → Orden.Wstar h ≤ Orden.Wstar t) ↔
+    Orden.Listed G
+Orden.minimum {n : ℤ} (hn : 2 ≤ n) : IsLeast (Orden.values n) (M n)
+Orden.Wstar_spec {V : Type} {G : SimpleGraph V} [Fintype V] (h : G.IsTree) :
+  IsLeast (Set.range (Orden.W h)) (Orden.Wstar h)
+Audit.spiro_distance {V : Type} {G : SimpleGraph V} (h : G.IsTree) (σ : ↑G.edgeSet → Bool) (x y : V) :
+  IsLeast {d | ∃ p, p.IsPath ∧ |(List.map (Orden.sign σ) p.edges).sum| = d} (Orden.distance h σ s(x, y))
+Audit.nested_minimum (n : ℤ) (hn : 2 ≤ n) :
+  IsLeast {d | ∃ X x T, ∃ (t : T.IsTree), ↑(Fintype.card X) = n ∧ Orden.Wstar t = d} (Audit.published n)
+Audit.order31 {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.IsTree) (hn : Fintype.card V = 31) :
+  Orden.Wstar h = 234 ↔
+    ∃ A x t e,
+      Fintype.card A = 6 ∧
+        (∀ (i : A), t i = 4) ∧ ∀ (x y : A ⊕ Option ((i : A) × Fin (t i))), G.Adj (e x) (e y) ↔ Orden.linked t x y
+@[reducible] def Orden.Signing : {V : Type} → SimpleGraph V → Type :=
+fun {V} G => ↑G.edgeSet → Bool
+def Orden.sign : {V : Type} → {G : SimpleGraph V} → Orden.Signing G → Sym2 V → ℤ :=
+fun {V} {G} σ e => if h : e ∈ G.edgeSet then if σ ⟨e, h⟩ = true then 1 else -1 else 0
+def Orden.total : {V : Type} → {G : SimpleGraph V} → Orden.Signing G → {x y : V} → G.Walk x y → ℤ :=
+fun {V} {G} σ {x y} p => (List.map (Orden.sign σ) p.edges).sum
+def Orden.distance : {V : Type} → {G : SimpleGraph V} → G.IsTree → Orden.Signing G → Sym2 V → ℤ :=
+fun {V} {G} h σ => Sym2.lift ⟨fun x y => |Orden.total σ (route h x y)|, ⋯⟩
+def Orden.Listed : {V : Type} → [Fintype V] → SimpleGraph V → Prop :=
+fun {V} [Fintype V] G =>
+  ∃ A x t e,
+    have n := ↑(Fintype.card V);
+    have k := ↑(Fintype.card A);
+    Orden.permitted n k ∧
+      ∑ i, ↑(t i) = n - k - 1 ∧
+        (∀ (i : A), ↑(t i) = (n - k - 1) / k ∨ ↑(t i) = (n - k - 1) / k + 1) ∧
+          ∀ (x y : A ⊕ Option ((i : A) × Fin (t i))), G.Adj (e x) (e y) ↔ Orden.linked t x y
+def Orden.linked : {A : Type} →
+  (t : A → ℕ) → A ⊕ Option ((i : A) × Fin (t i)) → A ⊕ Option ((i : A) × Fin (t i)) → Prop :=
+fun {A} t x x_1 =>
+  match x, x_1 with
+  | Sum.inl val, Sum.inr none => True
+  | Sum.inr none, Sum.inl val => True
+  | Sum.inl i, Sum.inr (some p) => i = p.fst
+  | Sum.inr (some p), Sum.inl i => i = p.fst
+  | x, x_2 => False
+def Orden.permitted : ℤ → ℤ → Prop :=
+fun n k =>
+  have r := ↑n.toNat.sqrt;
+  have d := n - r ^ 2;
+  have c := if r % 2 = 0 then 3 else 2;
+  k = r ∧ d ≤ c ∨ k = r + 1 ∧ (c ≤ d ∨ d = 0 ∧ r % 2 = 1)
+def Orden.W : {V : Type} → {G : SimpleGraph V} → [Fintype V] → G.IsTree → Orden.Signing G → ℤ :=
+fun {V} {G} [Fintype V] h σ => ∑ e with ¬e.IsDiag, Orden.distance h σ e
+def Orden.Wstar : {V : Type} → {G : SimpleGraph V} → [Fintype V] → G.IsTree → ℤ :=
+fun {V} {G} [Fintype V] h => Orden.W h ⋯.choose
+'Orden.Wstar_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orden.minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orden.question2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Audit.spiro_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Audit.nested_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Audit.order31' depends on axioms: [propext, Classical.choice, Quot.sound]

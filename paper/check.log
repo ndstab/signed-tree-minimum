@@ -1,0 +1,32 @@
+Minimum early strict gap: 1
+Minimum two-step deficit gain: 3
+Mixed signs, n=5..28: 168 cases, minimum gap 1
+Mixed signs, n=29..39: 173 cases, minimum gap 1
+Mixed signs, n=40..60: 499 cases, minimum gap 2
+Mixed signs, n=61..90: 1095 cases, minimum gap 7
+Mixed signs, n=91..120: 1545 cases, minimum gap 17
+Branch rule agrees with full minimization for n=29..2000.
+Constructed n=29, k=6: W=210, path=210
+Constructed n=30, k=6: W=222, path=225
+Constructed n=31, k=6: W=234, path=240
+Constructed n=39, k=6: W=350, path=380
+Constructed n=39, k=7: W=350, path=380
+Constructed n=49, k=7: W=512, path=600
+Constructed n=49, k=8: W=512, path=600
+Constructed n=50, k=7: W=529, path=625
+Constructed n=51, k=7: W=548, path=650
+Constructed n=51, k=8: W=548, path=650
+Constructed n=100, k=10: W=1644, path=2500
+Local inequalities checked through s=120.
+n=2: 1 trees, 1 signings up to reversal, minimum 1
+n=3: 1 trees, 2 signings up to reversal, minimum 2
+n=4: 2 trees, 8 signings up to reversal, minimum 4
+n=5: 3 trees, 24 signings up to reversal, minimum 6
+n=6: 6 trees, 96 signings up to reversal, minimum 9
+n=7: 11 trees, 352 signings up to reversal, minimum 12
+n=8: 23 trees, 1472 signings up to reversal, minimum 16
+n=9: 47 trees, 6016 signings up to reversal, minimum 20
+n=10: 106 trees, 27136 signings up to reversal, minimum 25
+n=11: 235 trees, 120320 signings up to reversal, minimum 30
+n=12: 551 trees, 564224 signings up to reversal, minimum 36
+All requested checks passed.
